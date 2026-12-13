@@ -6,6 +6,7 @@ version: "v0.1.0-preprint"
 date-released: "2026-12-13"
 license: MIT
 repository-code: "https://github.com/Omkar-Mohije/awesome-tool-selection-agentic-ai"
+doi: "10.5281/zenodo.25154150"
 authors:
   - family-names: "Mohije"
     given-names: "Omkar"
