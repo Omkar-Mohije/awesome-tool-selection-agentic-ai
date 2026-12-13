@@ -33,7 +33,7 @@ Key open challenges include: persistent confusion between semantically overlappi
 
 An empirical implementation study and failure analysis investigating complete-task success, tool-use decisions, and execution failures on Berkeley Function-Calling Leaderboard (BFCL) multi-turn tasks under Tesla T4 resource constraints using Qwen3-4B across three prompting conditions (Vanilla, General Review, and Schema-Evidence Checklist).
 
-- **Paper Manuscript:** [View 6-Page IEEE Paper (PDF)](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/paper/main.pdf) | [LaTeX Source](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/paper/main.tex)
+- **Paper Manuscript:** [View 7-Page IEEE Paper (PDF)](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/paper/main.pdf) | [LaTeX Source](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/paper/main.tex)
 - **Implementation Study Package:** [Browse Project Directory](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/)
 - **Colab Notebook:** [Frozen Evaluation Notebook](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/notebooks/ATR_P07_Frozen_Evaluation_Colab.ipynb)
 - **Experimental Reports:** [Browse Phase Reports (P05–P18)](Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/reports/)
@@ -56,7 +56,7 @@ Before adding any reference to this repository, every citation in the original A
 
 ## Survey Papers
 - **Tool Learning with Large Language Models: A Survey** — Qu et al., 2025. [DOI](https://doi.org/10.1007/s11704-024-40678-2)
-- **Evaluation and Benchmarking of LLM Agents: A Survey** — Yehudai et al., 2025. [arXiv:2507.21504](https://doi.org/10.48550/arXiv.2507.21504)
+- **Evaluation and Benchmarking of LLM Agents: A Survey** — Mohammadi et al., 2025. [arXiv:2507.21504](https://doi.org/10.48550/arXiv.2507.21504)
 
 *(Full list with descriptions: [references/references.md](references/references.md))*
 
@@ -79,10 +79,10 @@ Before adding any reference to this repository, every citation in the original A
 - **ToolRL** — Qian et al., 2025. [arXiv:2504.13958](https://doi.org/10.48550/arXiv.2504.13958)
 - **Retrieval Models Aren't Tool-Savvy** — Shi et al., 2025. [ACL Findings 2025](https://aclanthology.org/2025.findings-acl.1258/)
 - **MLLM-Tool** — Wang et al., 2025 (WACV). [Paper](https://openaccess.thecvf.com/content/WACV2025/papers/Wang_MLLM-Tool_A_Multimodal_Large_Language_Model_for_Tool_Agent_Learning_WACV_2025_paper.pdf)
-- **AutoTool** — 2025. [arXiv:2511.14650](https://doi.org/10.48550/arXiv.2511.14650)
-- **Tool-RoCo** — 2025. [arXiv:2511.21510](https://doi.org/10.48550/arXiv.2511.21510)
-- **MTU-Bench** — 2024. [arXiv:2410.11710](https://doi.org/10.48550/arXiv.2410.11710)
-- **TRAJECT-Bench** — 2025. [arXiv:2510.04550](https://doi.org/10.48550/arXiv.2510.04550)
+- **AutoTool** — Jia & Li, 2025. [arXiv:2511.14650](https://doi.org/10.48550/arXiv.2511.14650)
+- **Tool-RoCo** — Zhang et al., 2025. [arXiv:2511.21510](https://doi.org/10.48550/arXiv.2511.21510)
+- **MTU-Bench** — Wang et al., 2024. [arXiv:2410.11710](https://doi.org/10.48550/arXiv.2410.11710)
+- **TRAJECT-Bench** — He et al., 2025. [arXiv:2510.04550](https://doi.org/10.48550/arXiv.2510.04550)
 
 *(Full list with one-line descriptions for every paper: [references/references.md](references/references.md))*
 

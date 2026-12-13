@@ -2,7 +2,7 @@
 
 All 20 papers below were part of the AI-generated survey paper *"Evaluating Tool-Selection Accuracy in Multi-Tool Agentic AI Systems"* or added afterward to strengthen coverage. Every entry was checked against arXiv / DOI / publisher records as part of the [Citation Integrity Audit](../citation-audit/Citation_Integrity_Audit.pdf) (Authenticity Score: 87.5/100 on the audited sample).
 
-> ⚠️ Note on verification: 4 of the entries below (AutoTool, Tool-RoCo, MTU-Bench, TRAJECT-Bench) exist and are genuine arXiv preprints, but the AI did not surface a complete author list for them during generation. This was flagged during the audit as a "wrong/incomplete metadata" (Code B) issue rather than a fabrication — the papers themselves are real and the arXiv IDs resolve correctly.
+> ⚠️ Note on verification: 4 of the entries below (AutoTool, Tool-RoCo, MTU-Bench, TRAJECT-Bench) were originally flagged during the audit as "wrong/incomplete metadata" (Code B) because the AI did not surface a complete author list during generation, and the arXiv survey (`arXiv:2507.21504`) was listed as "Yehudai et al." in the original draft. All author lists below have been completed and verified against the arXiv/publisher records.
 
 ## Table of Contents
 - [Survey Papers](#survey-papers)
@@ -20,7 +20,7 @@ All 20 papers below were part of the AI-generated survey paper *"Evaluating Tool
   Organizes the entire tool-learning pipeline (planning → selection → calling → response) into a single framework; used as the paper's top-level taxonomy.
 
 - **Evaluation and Benchmarking of LLM Agents: A Survey**
-  Yehudai, A., et al., 2025, arXiv:2507.21504
+  Mohammadi, M., Li, Y., Lo, J., & Yip, W., 2025, arXiv:2507.21504 *(listed as "Yehudai et al." in the initial draft)*
   [Paper](https://doi.org/10.48550/arXiv.2507.21504)
   Distinguishes "selection from a fixed candidate set" from "retrieval from a large repository" — the core distinction this repository's paper builds on.
 
@@ -96,26 +96,26 @@ All 20 papers below were part of the AI-generated survey paper *"Evaluating Tool
   Shows standard dense/sparse retrievers are tuned for lexical similarity, not functional correctness — a key bottleneck for tool retrieval at scale.
 
 - **MLLM-Tool: A Multimodal Large Language Model for Tool Agent Learning**
-  Wang, X., et al., 2025, WACV 2025
+  Wang, C., Luo, W., Dong, S., Xuan, X., Li, Z., Ma, L., & Gao, S., 2025, WACV 2025
   [Paper](https://openaccess.thecvf.com/content/WACV2025/papers/Wang_MLLM-Tool_A_Multimodal_Large_Language_Model_for_Tool_Agent_Learning_WACV_2025_paper.pdf)
   Reports 88.19% tool-selection accuracy after fine-tuning on the multimodal ToolMMBench benchmark.
 
 - **AutoTool: Efficient Tool Selection for Large Language Model Agents**
-  (2025), arXiv:2511.14650
+  Jia, J., & Li, Q., 2025, arXiv:2511.14650
   [Paper](https://doi.org/10.48550/arXiv.2511.14650)
   Prunes the candidate tool space before invoking full LLM reasoning; evaluated across ALFWorld, ScienceWorld and API-query tasks.
 
 - **Tool-RoCo: An Agent-as-Tool Self-Organization LLM Benchmark in Multi-Robot Cooperation**
-  (2025), arXiv:2511.21510
+  Zhang, K., Zhao, X., Zheng, C., Ning, J., Zhu, D., Zhang, W., Sun, C., & Sugawara, T., 2025, arXiv:2511.21510
   [Paper](https://doi.org/10.48550/arXiv.2511.21510)
   Extends "tool" to mean other cooperating agents; finds current LLM agents rarely invoke each other even when beneficial.
 
 - **MTU-Bench: A Multi-Granularity Tool-Use Benchmark for Large Language Models**
-  (2024), arXiv:2410.11710
+  Wang, P., Wu, Y., Wang, Z., Liu, J., Song, X., Peng, Z., Deng, K., Zhang, C., Wang, J., Peng, J., Zhang, G., Guo, H., Zhang, Z., Su, W., & Zheng, B., 2024, arXiv:2410.11710
   [Paper](https://doi.org/10.48550/arXiv.2410.11710)
   Unifies single-tool, multi-tool, and multi-turn tool-use evaluation in one benchmark suite.
 
 - **TRAJECT-Bench: A Trajectory-Aware Benchmark for Evaluating Agentic Tool Use**
-  (2025), arXiv:2510.04550
+  He, P., Dai, Z., He, B., Liu, H., Tang, X., Lu, H., Li, J., Ding, J., Mukherjee, S., Wang, S., Xing, Y., Tang, J., & Dumoulin, B., 2025, arXiv:2510.04550
   [Paper](https://doi.org/10.48550/arXiv.2510.04550)
   Separately reports tool-selection accuracy, argument correctness, and dependency/order satisfaction instead of one pass/fail score.

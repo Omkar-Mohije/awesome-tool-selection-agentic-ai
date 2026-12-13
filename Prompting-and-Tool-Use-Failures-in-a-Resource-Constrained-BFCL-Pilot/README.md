@@ -59,7 +59,7 @@ Prompting-and-Tool-Use-Failures-in-a-Resource-Constrained-BFCL-Pilot/
 │
 ├── paper/                             # IEEE-style manuscript and figures
 │   ├── main.tex                       # LaTeX paper source
-│   ├── main.pdf                       # Compiled 6-page PDF manuscript
+│   ├── main.pdf                       # Compiled 7-page PDF manuscript
 │   ├── references.bib                 # Verified bibliography
 │   ├── IEEEtran.cls                   # CTAN IEEEtran document class
 │   └── figures/                       # Empirical failure plots and task outcome charts
