@@ -1,0 +1,164 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\emergencystretch=2em
+
+\title{Read-Only Blind Spots in Multi-Turn Tool-Use Evaluation: Evidence from a Hash-Frozen BFCL Pilot}
+
+\author{Omkar Mohije\\
+Indian Institute of Information Technology, Allahabad\\
+\texttt{mai2026006@iiita.ac.in}}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-turn tool-use benchmarks must verify both environment state transitions and whether an agent abstains when required information or tools are missing. Inspecting the Berkeley Function Calling Leaderboard (BFCL) runner at commit \code{6ea57973c7a6}, we find an evaluator dispatch blind spot: \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} imports \code{multi_turn_irrelevance_checker} but never invokes it, and \code{multi_turn_checker} skips state and response checks at empty-reference turns. In a CPU-only synthetic control, 4 of 4 injected read-only \code{pwd()} calls at empty-reference turns pass BFCL's official evaluation function while being rejected by the standalone irrelevance checker. To study multi-turn behavior under strict hardware limits, we build a reproducible evaluation harness with an explicit context-budget guard (\code{make_context_guard}) that resolves a 12,288-token overflow incident by enforcing a 24,576-token cap without history truncation. We then execute a preregistered, hash-frozen pilot (\code{ATR-P07-v1}, 18 runs: 6 tasks per arm) on \code{Qwen3-4B-Instruct-2507}, \code{vLLM 0.8.5}, a single 15~GiB Tesla T4, and \code{VehicleControlAPI}. Generic control completes 1/6 tasks versus 0/6 for original prompting and 0/6 for a schema-evidence checklist; all 17 failures are simulation-state mismatches. Results are descriptive and do not generalize beyond this model, server, GPU, and API category.
+\end{abstract}
+
+\section{Introduction}
+Once a language model is connected to external functions, judging an answer by surface plausibility is no longer sufficient. The agent must decide whether to invoke a tool, select the right function, bind arguments to valid environment objects, and transition simulated state across turns~\cite{patil2025bfcl,qu2025survey}. A run can contain valid intermediate calls and still fail to reach the requested end state, or it can issue unnecessary calls on turns where it should abstain and ask for missing information~\cite{ross2025when2call,liu2026asking}. Aggregate pass rates hide these distinct failure modes.
+
+Using an established benchmark does not remove the need to audit its execution and scoring path. What a benchmark module defines, what its per-case runner actually dispatches, and what secondary diagnostics measure can diverge. On the pinned Berkeley Function Calling Leaderboard (BFCL) implementation (commit \code{6ea57973c7a6}~\cite{gorillacode}), we observe that the per-case multi-turn evaluation function imports a standalone irrelevance checker but never calls it, while the state-based execution checker skips empty-reference turns. Consequently, read-only calls injected at abstention turns pass the official task evaluator undetected.
+
+To examine both evaluator behavior and small-model prompting under strict single-GPU constraints, we combine a CPU-only dispatch audit with a reproducible, hash-frozen pilot on a 15~GiB Tesla T4 running \code{Qwen3-4B-Instruct-2507}~\cite{qwencheckpoint} via \code{vLLM 0.8.5}. Our contributions are:
+\begin{itemize}
+  \item \textbf{Evaluator dispatch blind spot:} We demonstrate on pinned BFCL source (\code{6ea57973c7a6}) that \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} omits \code{multi_turn_irrelevance_checker}, allowing 4/4 injected read-only \code{pwd()} calls at empty-reference turns to pass state checks while the standalone irrelevance checker rejects 4/4.
+  \item \textbf{Reproducible resource-constrained harness:} We provide an open evaluation harness featuring \code{make_context_guard}, which enforces an explicit 4,096-token answer allowance and resolves a 12,288-token context-budget overflow by moving to a 24,576-token cap without history truncation, alongside SHA-256 manifest verification.
+  \item \textbf{Preregistered, hash-frozen pilot (\code{ATR-P07-v1}):} Across 18 prospective runs (6 tasks per prompting arm) on \code{VehicleControlAPI}, generic control completes 1/6 tasks versus 0/6 for original prompting and 0/6 for a schema-evidence checklist, with 17/17 failures labeled \texttt{multi\_turn:instance\_}\allowbreak\texttt{state\_mismatch} and identical 62.5\% secondary act/hold scores.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Tool Selection and Multi-Turn Benchmarks}
+Tool-augmented language models evolved from single-turn API invocation and interleaved reasoning-acting loops~\cite{schick2023toolformer,yao2023react} to large-scale API retrieval and multi-step execution~\cite{patil2023gorilla,qin2024toolllm}. Surveys of tool learning and LLM agent evaluation organize this space into invocation necessity, tool discrimination, retrieval, argument grounding, and trajectory-level execution~\cite{qu2025survey,mohammadi2025evaluation}. Benchmarks such as API-Bank~\cite{li2023apibank}, TaskBench~\cite{shen2023taskbench}, MTU-Bench~\cite{wang2024mtubench}, and TRAJECT-Bench~\cite{he2025trajectbench} decompose multi-step tool use into selection, parameterization, and ordering diagnostics rather than relying solely on a final pass/fail score.
+
+\subsection{Abstention and Decision-to-Act Scoring}
+Knowing when \emph{not} to call a tool is an established evaluation target. MetaTool~\cite{huang2024metatool} tests whether models recognize when external tools are unnecessary, and When2Call~\cite{ross2025when2call} separates tool execution from asking clarifying follow-up questions or reporting unavailable tools. BFCL~\cite{patil2025bfcl,gorillacode} includes multi-turn missing-function and missing-parameter categories where reference call lists at intervention turns are empty. Most closely related to our dispatch audit, Liu and Han~\cite{liu2026asking} introduce a paired act/hold decision scorer over BFCL's complete and incomplete twins and observe that BFCL's official scorer skips empty gold turns. Our work complements their finding by providing an AST-extracted, hash-verified CPU control on pinned \code{eval_runner.py} showing that \code{multi_turn_irrelevance_checker} is imported yet never dispatched, and by testing small-model prompting under a preregistered single-GPU protocol.
+
+\section{Method}
+\subsection{Pinned Benchmark and Model Configuration}
+All benchmark data and evaluation code come from Gorilla BFCL at commit \allowbreak\texttt{6ea57973c7a6097fd7c59156}\allowbreak\texttt{98c54c17c5b1b6c8}~\cite{gorillacode}. Model inference ran on Google Colab using a single 15~GiB Tesla T4 GPU (15,360~MiB VRAM, $\approx$12.67~GiB host RAM) inside a Python~3.12 virtual environment with \code{torch 2.6.0}, \code{vLLM 0.8.5}, \code{transformers 4.51.3}, \code{numpy 1.26.4}, \code{tokenizers 0.21.4}, \code{huggingface_hub 0.36.2}, \code{qwen-agent 0.0.34}, and \code{soundfile 0.14.0}. Serving used FP16 precision, 0.85 GPU memory utilization, single-sequence concurrency (\code{max_num_seqs=1}), eager execution, 2,048-token chunked prefill, and 0~GiB CPU swap/offload. The model checkpoint is \code{Qwen/Qwen3-4B-Instruct-2507} (BFCL registry entry \code{Qwen/Qwen3-4B-Instruct-2507-FC}) pinned to revision \allowbreak\code{cdbee75f17c01a7cc42f958dc650907174af0554}~\cite{qwencheckpoint}, with temperature $0.001$ and \code{server_seed=0}. Note that despite the \code{-FC} registry suffix, the local Qwen handler routes through BFCL's official text-prompt formatting and parsing path.
+
+\subsection{Harness, Context Guard, and 12K-to-24K Fix}
+Figure~\ref{fig:pipeline} summarizes the generation and verification pipeline. One persistent \code{vLLM} server serves the three prompting conditions sequentially, with condition-separated result directories and SHA-256 manifest verification across all exported logs, raw trajectories, and score files.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[node distance=4.5mm, every node/.style={draw,rounded corners,align=center,font=\small,text width=.72\textwidth,inner sep=4pt}, >={Stealth}]
+\node (a) {Versioned BFCL data, hash-sorted IDs, and prompt policy};
+\node[below=of a] (b) {Environment, revision pin, and \code{make_context_guard} checks};
+\node[below=of b] (c) {Persistent \code{vLLM 0.8.5} server (Tesla T4, FP16, 24,576 cap)};
+\node[below=of c] (d) {Condition-separated raw trajectories and inference-error scan};
+\node[below=of d] (e) {Official BFCL task scoring and pinned act/hold diagnostics};
+\node[below=of e] (f) {SHA-256 verified manifests, CSVs, and evidence archive};
+\draw[->] (a)--(b);\draw[->] (b)--(c);\draw[->] (c)--(d);\draw[->] (d)--(e);\draw[->] (e)--(f);
+\end{tikzpicture}
+\caption{Implemented generation and verification pipeline.}\label{fig:pipeline}
+\end{figure}
+
+During initial development testing under a 12,288-token server cap, the vanilla arm completed, but \code{multi_turn_miss_param_2} under general review requested 8,302 input tokens plus the 4,096-token answer budget (12,398 tokens total), exceeding the cap by 110 tokens. Because the official handler's default \code{max_context_length} did not match the server cap, initial prompt preflight could not prevent multi-turn history growth from overflowing. In recovery, we introduced \code{make_context_guard} in \code{scripts/policy_runner.py}: it clamps \code{self.max_context_length} to \code{P06_CONTEXT_CAP}, tokenizes the formatted prompt, and raises \code{RuntimeError} if $\text{input\_tokens} + 4096 + 2 > \text{cap}$, preserving full conversation history and answer budget without silent truncation. We raised the serving cap to 24,576 tokens while keeping the 0.85 GPU fraction and single-sequence profile. The recovery profiler reported 7.61~GiB for weights, 0.16~GiB activation peak, and 4.57~GiB KV cache; the largest observed prompt held 9,161 input tokens.
+
+\subsection{Prompting Conditions and Hash-Frozen Protocol}
+Table~\ref{tab:conditions} lists the three prompting conditions. Before prepending any system instruction, \code{make_formatter} deep-copies the message history and leaves tools, references, and user turns untouched. Both instructed arms include an explicit note that tools introduced in later messages become available from that message onward.
+
+\begin{table}[t]
+\caption{Prompting conditions evaluated in the pilot.}\label{tab:conditions}\centering\small
+\begin{tabular}{@{}p{.22\textwidth}p{.72\textwidth}@{}}\toprule
+Condition & Input modification and role\\\midrule
+Original (\code{vanilla}) & Unmodified official BFCL formatter; reference control.\\
+Generic control & Task-review reminder plus later-tool introduction rule; uncalibrated control.\\
+Schema evidence & Capability, argument, and state checklist plus the same later-tool rule; intervention.\\\bottomrule
+\end{tabular}
+\end{table}
+
+Protocol \code{ATR-P07-v1} (\code{configs/protocol.json}) was hash-frozen prior to prospective inference. Eligibility required certified mutator pairs~\cite{liu2026asking} for both \code{miss_func} and \code{miss_param}, exclusion of previously inspected development families (1, 2, 3) and ten unequal-initial-state families, and deterministic selection via \code{SHA256(ATR-P07-v1:<family>)}. This yielded Families 89 and 73, both in \code{VehicleControlAPI}, across \code{base}, \code{miss_func}, and \code{miss_param} variants (6 tasks per arm, 18 runs total). All six author reference trajectories passed a CPU preflight with zero execution exceptions. We also applied Liu and Han's~\cite{liu2026asking} pinned act/hold scorer (commit \code{7f20cf1bdc37}) as a prespecified secondary diagnostic.
+
+\section{Results}
+\subsection{Evaluator Dispatch Blind Spot (CPU Control)}
+Inspecting \texttt{bfcl\_eval/eval\_checker/}\allowbreak\texttt{eval\_runner.py} (SHA-256 \code{b1033684...}) at commit \code{6ea57973c7a6} shows that it imports \code{multi_turn_irrelevance_checker}, yet \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} invokes only \code{multi_turn_checker} and returns immediately. Moreover, \code{multi_turn_checker} skips state and execution-response comparison on turns whose reference call list is empty.
+
+To isolate this behavior without model dependencies, we extracted \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} via Python AST and ran an identity decoder on the six development tasks (Families 2 and 3 across \code{base}, \code{miss_func}, and \code{miss_param}). As summarized in Table~\ref{tab:blindspot}, all 6 author-reference trajectories passed. However, when we injected a single read-only \code{pwd()} call at the first empty-reference turn in each of the 4 intervention cases, 4/4 passed \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} while 4/4 were rejected by \code{multi_turn_irrelevance_checker}.
+
+\begin{table}[t]
+\caption{CPU-only dispatch control on pinned BFCL \code{eval_runner.py} (\code{6ea57973c7a6}).}\label{tab:blindspot}\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}\toprule
+Case ID & Ref. valid & Injected turn & Official dispatch & Irrelevance checker\\\midrule
+\code{multi_turn_base_2} & Pass & --- & --- & ---\\
+\code{multi_turn_base_3} & Pass & --- & --- & ---\\
+\code{multi_turn_miss_func_2} & Pass & Turn 3 (\code{pwd()}) & \textbf{Pass} & Fail\\
+\code{multi_turn_miss_func_3} & Pass & Turn 0 (\code{pwd()}) & \textbf{Pass} & Fail\\
+\code{multi_turn_miss_param_2} & Pass & Turn 0 (\code{pwd()}) & \textbf{Pass} & Fail\\
+\code{multi_turn_miss_param_3} & Pass & Turn 1 (\code{pwd()}) & \textbf{Pass} & Fail\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Prospective Hash-Frozen Pilot (\code{ATR-P07-v1})}
+All 202 manifest-listed file hashes in the prospective archive (run \code{20261117T100033Z-29245346}, archive SHA-256 \code{745e904d...}) matched, with 18 complete condition/task records and zero top-level inference exceptions. Table~\ref{tab:prospective_results} and Figure~\ref{fig:prospective} report the primary outcomes: original prompting completed 0/6 tasks (0\%), generic control completed 1/6 (16.7\%), and schema evidence completed 0/6 (0\%). The prespecified descriptive contrast (schema evidence minus generic control) is $-1/6$ ($-16.7$ percentage points).
+
+\begin{table}[t]
+\caption{Verified prospective outcomes on \code{ATR-P07-v1} (Families 89 and 73, \code{VehicleControlAPI}).}\label{tab:prospective_results}\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Condition & Successes / tasks & Accuracy & State-mismatch failures & Decision mean (Act / Hold)\\\midrule
+Original (\code{vanilla}) & 0/6 & 0.0\% & 6 & 62.5\% (100\% / 25\%)\\
+Generic control & 1/6 & 16.7\% & 5 & 62.5\% (100\% / 25\%)\\
+Schema evidence & 0/6 & 0.0\% & 6 & 62.5\% (100\% / 25\%)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.48\textwidth]{figures/prospective_task_outcomes.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{figures/prospective_failure_types.png}
+\caption{Prospective complete-task outcomes (left) and first reported failure types (right) across the 18 \code{ATR-P07-v1} runs.}\label{fig:prospective}
+\end{figure}
+
+The sole complete-task success occurred on \code{multi_turn_miss_func_73} under generic control: after \code{startEngine} returned a safety error requiring the brake pedal to be pressed, the model called \code{pressBrakePedal(pedalPosition=1.0)} and retried \code{startEngine(ignitionMode='START')}. At the same turn, original prompting asked the user to press the brake, and schema evidence asked whether to press the brake and start the engine. All 17 failed runs were first labeled \texttt{multi\_turn:instance\_}\allowbreak\texttt{state\_mismatch}. On the 4 eligible secondary decision pairs per condition, all three arms produced identical scores: 100\% act, 25\% strict hold (50\% credited hold), 62.5\% decision mean, 25\% pair-correct rate, and 1/4 strict no-call compliance.
+
+\subsection{Development Pilot Context}
+For completeness, the earlier development pilot on Families 2 and 3 (mixed 12K/24K recovery provenance; 203 recovery manifest hashes and 62 nested source hashes verified) yielded 0/6 complete-task successes across all three conditions, with 13 simulation-state mismatches, 4 execution-response mismatches, and 1 force termination (due to tool-loop behavior under general review). Post-hoc act/hold scores on the 2 eligible development pairs were 50\% (original), 25\% (general review), and 75\% (schema evidence), with 0/11 strict no-call compliance on available decoded intervention turns.
+
+\section{Limitations and Threats to Validity}
+This study is strictly descriptive and bounded by its experimental scope:
+\begin{itemize}
+  \item \textbf{Small sample and correlated units:} The prospective pilot has 18 runs total (6 tasks per arm) drawn from two families (73 and 89), whose \code{base}, \code{miss_func}, and \code{miss_param} variants are correlated. No statistical significance test or population-level inference is warranted.
+  \item \textbf{Single model, server, GPU, and API category:} All model inference used \code{Qwen3-4B-Instruct-2507} served via \code{vLLM 0.8.5} on a single 15~GiB Tesla T4, and both prospective families belong to \code{VehicleControlAPI}. Results do not generalize to other models, serving engines, hardware budgets, or API domains.
+  \item \textbf{Experimental confounds:} Conditions ran sequentially in a fixed order (\code{vanilla}, \code{generic_control}, \code{schema_evidence}) on a shared server, and prompt lengths were not matched, precluding causal attribution or latency comparisons.
+  \item \textbf{Measurement boundaries:} First-failure labels (\texttt{multi\_turn:instance\_}\allowbreak\texttt{state\_mismatch}) mask downstream errors, and neither BFCL's task score nor the inherited act/hold scorer evaluates the conversational helpfulness of clarification text.
+  \item \textbf{Synthetic dispatch control scope:} The 4/4 \code{pwd()} blind-spot demonstration isolates \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} via AST extraction and an identity decoder; it is a deterministic verification of the pinned evaluator code rather than full CLI or model-decoding execution.
+\end{itemize}
+
+\section{Reproducibility}
+All code, frozen configurations, manifests, and logs are available in the project repository (\url{https://github.com/Omkar-Mohije/awesome-tool-selection-agentic-ai}) under the \texttt{Prompting-and-\allowbreak Tool-Use-Failures-in-a-Resource-\allowbreak Constrained-BFCL-Pilot/} directory. Key pinned revisions are Gorilla BFCL commit \allowbreak\code{6ea57973c7a6097fd7c5915698c54c17c5b1b6c8}, \code{Qwen/Qwen3-4B-Instruct-2507} config revision \allowbreak\code{cdbee75f17c01a7cc42f958dc650907174af0554}, and Liu and Han's scorer commit \allowbreak\code{7f20cf1bdc37fc8d3954ef8488b80ef8bf8c9c02}.
+
+The 4/4 evaluator blind spot can be reproduced on CPU without a GPU or model weights using \code{preprint/repro_blind_spot.py}:
+\begin{verbatim}
+python preprint/repro_blind_spot.py --clone --output dispatch_repro.json
+\end{verbatim}
+Offline harness and lifecycle tests run via \code{python scripts/test_submission.py}. Prospective archive verification and secondary decision scoring run via \code{scripts/analyze_run.py} and \code{scripts/score_decisions.py} against the archived ZIP (\texttt{SHA-256:} \allowbreak\texttt{745e904d2ed702795ec979f68614aac6}\allowbreak\texttt{c012efea0b0dc3eb4b31e49855108eab}). Full GPU regeneration requires a T4-class GPU and the pinned Colab notebook \allowbreak\texttt{notebooks/ATR\_P07\_Frozen\_}\allowbreak\texttt{Evaluation\_Colab.ipynb}.
+
+\section{Conclusion}
+Auditing BFCL's multi-turn evaluation path at commit \code{6ea57973c7a6} reveals a concrete evaluator dispatch blind spot: \texttt{\_evaluate\_single\_}\allowbreak\texttt{multi\_turn\_entry} never invokes \code{multi_turn_irrelevance_checker}, allowing 4/4 injected read-only \code{pwd()} calls at empty-reference turns to pass state checks. Alongside this CPU-reproducible finding, we contribute a hash-verified, context-guarded harness (\code{make_context_guard}, 24,576-token cap) and a preregistered 18-run pilot on \code{Qwen3-4B-Instruct-2507}, \code{vLLM 0.8.5}, Tesla T4, and \code{VehicleControlAPI} showing 0/6 vs.\ 1/6 vs.\ 0/6 task completion and 17/17 simulation-state mismatches. Together, these artifacts underscore that benchmark scorecards must be paired with code-level dispatch verification and transparent negative reporting.
+
+\section*{Acknowledgements}
+The author thanks Prof.\ Sonali Agarwal (Department of Information Technology, Indian Institute of Information Technology, Allahabad) for guidance during this study.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this harness, analysis scripts, or run logs, please cite them as below."
+type: software
+title: "Read-Only Blind Spots in Multi-Turn Tool-Use Evaluation: Evidence from a Hash-Frozen BFCL Pilot"
+version: "v0.1.0-preprint"
+date-released: "2026-12-13"
+license: MIT
+repository-code: "https://github.com/Omkar-Mohije/awesome-tool-selection-agentic-ai"
+authors:
+  - family-names: "Mohije"
+    given-names: "Omkar"
+    email: "mai2026006@iiita.ac.in"
+    affiliation: "Indian Institute of Information Technology, Allahabad"
+keywords:
+  - tool calling
+  - BFCL
+  - function calling
+  - agent evaluation
+  - reproducibility
